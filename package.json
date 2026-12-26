@@ -1,0 +1,32 @@
+{
+  "name": "puppygames",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/king05/Puppygames.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/king05/Puppygames/issues"
+  },
+  "homepage": "https://github.com/king05/Puppygames#readme",
+  "devDependencies": {
+    "@eslint/css": "^2.0.1",
+    "@eslint/docker": "^0.2.0",
+    "@eslint/js": "^10.0.1",
+    "@eslint/json": "^2.1.2",
+    "@eslint/markdown": "^9.1.0",
+    "@eslint/shell": "^0.2.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1"
+  }
+}
