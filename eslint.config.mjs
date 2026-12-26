@@ -1,21 +1,37 @@
 import js from "@eslint/js";
 import globals from "globals";
-import pluginVue from "eslint-plugin-vue";
-import json from "@eslint/json";
-import markdown from "@eslint/markdown";
-import css from "@eslint/css";
-import shell from "@eslint/shell";
-import docker from "@eslint/docker";
-import { defineConfig } from "eslint/config";
 
-export default defineConfig([
-  { files: ["**/*.{js,mjs,cjs,vue}"], plugins: { js }, extends: ["js/recommended"], languageOptions: { globals: globals.browser } },
-  { files: ["**/*.{js,mjs,cjs,vue}"], extends: [pluginVue.configs["flat/essential"]] },
-  { files: ["**/*.json"], plugins: { json }, language: "json/json", extends: ["json/recommended"] },
-  { files: ["**/*.jsonc"], plugins: { json }, language: "json/jsonc", extends: ["json/recommended"] },
-  { files: ["**/*.json5"], plugins: { json }, language: "json/json5", extends: ["json/recommended"] },
-  { files: ["**/*.md"], plugins: { markdown }, language: "markdown/gfm", extends: ["markdown/recommended"] },
-  { files: ["**/*.css"], plugins: { css }, language: "css/css", extends: ["css/recommended"] },
-  { files: ["**/*.sh", "**/*.bash"], plugins: { shell }, language: "shell/bash", extends: ["shell/recommended"] },
-  { files: ["**/Dockerfile", "**/Dockerfile.*", "**/*.dockerfile", "**/Containerfile"], plugins: { docker }, language: "docker/dockerfile", extends: ["docker/recommended"] },
-]);
+export default [
+  {
+    ignores: [
+      "node_modules/**",
+      ".vs/**",
+      ".aider*",
+      ".github/**",
+      "frontend/dist/**"
+    ]
+  },
+  // Standard-Regeln NUR für JavaScript-Dateien anwenden
+  {
+    files: ["**/*.{js,mjs,cjs}"],
+    ...js.configs.recommended
+  },
+  // Backend: Node.js-Umgebung (kennt 'process', etc.)
+  {
+    files: ["backend/**/*.{js,mjs,cjs}"],
+    languageOptions: {
+      globals: {
+        ...globals.node
+      }
+    }
+  },
+  // Frontend: Browser-Umgebung
+  {
+    files: ["frontend/src/**/*.{js,mjs,cjs}"],
+    languageOptions: {
+      globals: {
+        ...globals.browser
+      }
+    }
+  }
+];
