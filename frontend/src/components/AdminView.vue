@@ -161,6 +161,32 @@
         <input v-model="newParticipant.name" placeholder="Name / Pup" class="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-3 py-2 text-sm" />
         <button @click="addParticipant" class="bg-blue-600 hover:bg-blue-500 text-white rounded py-2 font-semibold text-sm">Teilnehmer Hinzufügen</button>
       </div>
+
+      <div class="overflow-x-auto pt-2">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-100 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 uppercase text-xs">
+            <tr>
+              <th class="p-3">Startnummer</th>
+              <th class="p-3">Name</th>
+              <th class="p-3 text-right">Aktion</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-700/50">
+            <tr v-for="participant in participants" :key="participant.id" class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
+              <td class="p-3 font-mono text-xs text-slate-400">#{{ participant.start_number }}</td>
+              <td class="p-3 font-semibold">{{ participant.name }}</td>
+              <td class="p-3 text-right">
+                <button 
+                  @click="deleteParticipant(participant)" 
+                  class="text-red-500 hover:text-red-400 text-xs font-semibold hover:underline"
+                >
+                  Löschen
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </template>

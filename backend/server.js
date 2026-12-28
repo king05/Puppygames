@@ -94,6 +94,22 @@ app.post('/api/scores', authenticateToken, (req, res) => {
   res.json({ success: true });
 });
 
+app.delete('/api/participants/:id', authenticateToken, async (req, res) => {
+  const userId = parseInt(req.params.id, 10);
+
+  // Zuerst Einträge in der Tabelle scores löschen
+  await db.prepare('DELETE FROM scores WHERE participant_id = ?').run(userId);
+
+  // Anschließend den Teilnehmer selbst löschen
+  await db.prepare('DELETE FROM participants WHERE id = ?').run(userId);
+
+  // Beamer-Liveupdate triggern!
+  const leaderboard = calculateLeaderboard();
+  io.emit('leaderboard_update', leaderboard);
+
+  res.json({ success: true });
+});
+
 // --- RANGLISTE (Für Beamer) ---
 app.get('/api/leaderboard', (req, res) => {
   const leaderboard = calculateLeaderboard();
