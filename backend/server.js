@@ -69,9 +69,25 @@ app.post('/api/participants', authenticateToken, (req, res) => {
     const stmt = db.prepare('INSERT INTO participants (start_number, name) VALUES (?, ?)');
     const info = stmt.run(start_number, name);
     res.json({ id: info.lastInsertRowid, start_number, name });
-  } catch (err) {
+  } catch {
     res.status(400).json({ error: 'Startnummer vergeben oder Fehler beim Erstellen' });
   }
+});
+
+app.delete('/api/participants/:id', authenticateToken, (req, res) => {
+  const participantId = parseInt(req.params.id, 10);
+
+  // Zuerst Einträge in der Tabelle scores löschen
+  db.prepare('DELETE FROM scores WHERE participant_id = ?').run(participantId);
+
+  // Anschließend den Teilnehmer selbst löschen
+  db.prepare('DELETE FROM participants WHERE id = ?').run(participantId);
+
+  // Beamer-Liveupdate triggern!
+  const leaderboard = calculateLeaderboard();
+  io.emit('leaderboard_update', leaderboard);
+
+  res.json({ success: true });
 });
 
 // --- PUNKTE EINGABE ---
@@ -94,36 +110,10 @@ app.post('/api/scores', authenticateToken, (req, res) => {
   res.json({ success: true });
 });
 
-app.delete('/api/participants/:id', authenticateToken, async (req, res) => {
-  const userId = parseInt(req.params.id, 10);
-
-  // Zuerst Einträge in der Tabelle scores löschen
-  await db.prepare('DELETE FROM scores WHERE participant_id = ?').run(userId);
-
-  // Anschließend den Teilnehmer selbst löschen
-  await db.prepare('DELETE FROM participants WHERE id = ?').run(userId);
-
-  // Beamer-Liveupdate triggern!
-  const leaderboard = calculateLeaderboard();
-  io.emit('leaderboard_update', leaderboard);
-
-  res.json({ success: true });
-});
-
 // --- RANGLISTE (Für Beamer) ---
 app.get('/api/leaderboard', (req, res) => {
   const leaderboard = calculateLeaderboard();
   res.json(leaderboard);
-});
-
-// WebSocket Verbindungen
-io.on('connection', (socket) => {
-  console.log('Client verbunden (z. B. Beamer):', socket.id);
-  socket.emit('leaderboard_update', calculateLeaderboard());
-});
-
-server.listen(PORT, () => {
-  console.log(`Backend läuft auf Port ${PORT}`);
 });
 
 // --- CSV EXPORT ENDPUNKTE ---
@@ -261,7 +251,7 @@ app.post('/api/admin/users', authenticateToken, (req, res) => {
     const stmt = db.prepare('INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)');
     const info = stmt.run(username.trim(), passwordHash, userRole);
     res.json({ id: info.lastInsertRowid, username: username.trim(), role: userRole });
-  } catch (err) {
+  } catch {
     res.status(400).json({ error: 'Benutzername existiert bereits.' });
   }
 });
@@ -276,10 +266,20 @@ app.delete('/api/admin/users/:id', authenticateToken, (req, res) => {
 
   // Verhindern, dass sich der aktuell angemeldete Admin selbst löscht
   if (userId === req.user.id) {
-    return res.status(400).json({ error: 'Du kannst deinen eigenen eigenen Account nicht löschen.' });
+    return res.status(400).json({ error: 'Du kannst deinen eigenen Account nicht löschen.' });
   }
 
   const stmt = db.prepare('DELETE FROM users WHERE id = ?');
   stmt.run(userId);
   res.json({ success: true });
+});
+
+// WebSocket Verbindungen
+io.on('connection', (socket) => {
+  console.log('Client verbunden (z. B. Beamer):', socket.id);
+  socket.emit('leaderboard_update', calculateLeaderboard());
+});
+
+server.listen(PORT, () => {
+  console.log(`Backend läuft auf Port ${PORT}`);
 });

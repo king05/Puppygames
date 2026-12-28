@@ -153,7 +153,7 @@
       </div>
     </div>
 
-    <!-- Teilnehmer anlegen -->
+    <!-- Teilnehmer anlegen & verwalten -->
     <div class="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
       <h3 class="text-lg font-bold">Neuen Teilnehmer anlegen</h3>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -162,32 +162,7 @@
         <button @click="addParticipant" class="bg-blue-600 hover:bg-blue-500 text-white rounded py-2 font-semibold text-sm">Teilnehmer Hinzufügen</button>
       </div>
 
-      <div class="overflow-x-auto pt-2">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-100 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 uppercase text-xs">
-            <tr>
-              <th class="p-3">Startnummer</th>
-              <th class="p-3">Name</th>
-              <th class="p-3 text-right">Aktion</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200 dark:divide-slate-700/50">
-            <tr v-for="participant in participants" :key="participant.id" class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-              <td class="p-3 font-mono text-xs text-slate-400">#{{ participant.start_number }}</td>
-              <td class="p-3 font-semibold">{{ participant.name }}</td>
-              <td class="p-3 text-right">
-                <button 
-                  @click="deleteParticipant(participant)" 
-                  class="text-red-500 hover:text-red-400 text-xs font-semibold hover:underline"
-                >
-                  Löschen
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
+      <!-- Teilnehmer Liste -->
       <div class="overflow-x-auto pt-2">
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-100 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 uppercase text-xs">
@@ -224,6 +199,19 @@ import axios from 'axios';
 // Stationen & Teilnehmer
 const newStation = ref({ name: '', scoring_type: 'points', unit: '' });
 const newParticipant = ref({ start_number: null, name: '' });
+const participants = ref([]);
+
+async function loadParticipants() {
+  try {
+    const token = localStorage.getItem('token');
+    const res = await axios.get('/api/participants', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    participants.value = res.data;
+  } catch (err) {
+    console.error('Fehler beim Laden der Teilnehmer:', err);
+  }
+}
 
 async function addStation() {
   if (!newStation.value.name) return;
@@ -238,7 +226,22 @@ async function addParticipant() {
   const token = localStorage.getItem('token');
   await axios.post('/api/participants', newParticipant.value, { headers: { Authorization: `Bearer ${token}` } });
   newParticipant.value = { start_number: null, name: '' };
+  loadParticipants();
   alert('Teilnehmer angelegt!');
+}
+
+async function deleteParticipant(participant) {
+  if (!confirm(`Möchtest du den Teilnehmer "${participant.name}" (#${participant.start_number}) wirklich löschen?`)) return;
+
+  try {
+    const token = localStorage.getItem('token');
+    await axios.delete(`/api/participants/${participant.id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    loadParticipants();
+  } catch (err) {
+    alert(err.response?.data?.error || 'Fehler beim Löschen des Teilnehmers.');
+  }
 }
 
 // CSV Export & Import
@@ -286,6 +289,7 @@ async function handleFileUpload(event) {
 
       importStatus.value = `✓ Import erfolgreich: ${res.data.importedCount} hinzugefügt (${res.data.skippedCount} übersprungen/dupliziert)`;
       fileInput.value.value = '';
+      loadParticipants();
     } catch (err) {
       importError.value = true;
       importStatus.value = err.response?.data?.error || 'Fehler beim Importieren der Datei.';
@@ -303,6 +307,7 @@ const userMsgError = ref(false);
 
 onMounted(() => {
   loadUsers();
+  loadParticipants();
 });
 
 async function loadUsers() {
